@@ -1,0 +1,1 @@
+{"motd":"","data":null,"detail":[{"type":"string_pattern_mismatch","loc":["query","cc"],"msg":"String should match pattern '^[A-Za-z]{2}$'","input":"slovakia","ctx":{"pattern":"^[A-Za-z]{2}$"}},{"type":"missing","loc":["query","q"],"msg":"Field required","input":null}]}

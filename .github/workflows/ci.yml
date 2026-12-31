@@ -1,0 +1,40 @@
+name: CI
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+
+permissions:
+  contents: read
+
+jobs:
+  linux:
+    name: Swift ${{ matrix.swift }} on Linux
+    runs-on: ubuntu-latest
+    container: swift:${{ matrix.swift }}
+    strategy:
+      fail-fast: false
+      matrix:
+        swift: ["5.9", "5.10", "6.0", "6.1"]
+    steps:
+      - uses: actions/checkout@v5
+      - run: swift test
+
+  # The tests need async/await; the library itself has to keep building with the oldest compiler.
+  oldest:
+    name: Swift 5.0 builds the library
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v5
+      - run: |
+          docker run --rm -v "$PWD:/app:ro" swift:5.0 sh -c \
+            "cp -r /app /w && cd /w && rm -rf Tests && sed -i '/testTarget/d' Package.swift && swift build"
+
+  macos:
+    name: macOS and iOS
+    runs-on: macos-latest
+    steps:
+      - uses: actions/checkout@v5
+      - run: swift test
+      - run: xcodebuild build -scheme Formhint -destination 'generic/platform=iOS Simulator'
