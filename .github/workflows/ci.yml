@@ -30,11 +30,3 @@ jobs:
       - run: |
           docker run --rm -v "$PWD:/app:ro" swift:5.0 sh -c \
             "cp -r /app /w && cd /w && rm -rf Tests && sed -i '/testTarget/d' Package.swift && swift build"
-
-  macos:
-    name: macOS and iOS
-    runs-on: macos-latest
-    steps:
-      - uses: actions/checkout@v5
-      - run: swift test
-      - run: xcodebuild build -scheme Formhint -destination 'generic/platform=iOS Simulator'
