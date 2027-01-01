@@ -87,7 +87,7 @@ records[0].address?.suggestion?.street   // "Hlavná"
 records[0].phone?.value                  // "+421905123456"
 ```
 
-A call takes up to 100 records and needs a key with no sites. Every value checked counts as one request, a record's names and company together as one, so 100 records with an address, an email, a phone number and a name take 400. Don't delete a record because of a `problem`: the house may only be missing from the address data.
+A call takes up to 100 records and needs a key with no sites. Each record counts as one request, however many values it has, so 100 records take 100. Don't delete a record because of a `problem`: the house may only be missing from the address data.
 
 ## Methods
 

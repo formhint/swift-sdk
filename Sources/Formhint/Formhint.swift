@@ -162,8 +162,8 @@ public final class Formhint {
     }
 
     /// Cleans up records of a customer database, 1 to 100 a call, answered in the order sent: each value written
-    /// properly, and apart from it what was most likely meant. Every value checked counts towards the quota as one
-    /// call, a record's names and company together as one. It needs a key with no sites.
+    /// properly, and apart from it what was most likely meant. Each record counts towards the quota as one call,
+    /// however many values it has. It needs a key with no sites.
     @discardableResult
     public func correctRecords(
         _ records: [CustomerRecord], completion: @escaping Completion<[CorrectedRecord]>
