@@ -88,6 +88,13 @@ extension Formhint {
         return try await answer { self.checkJunk(fields, completion: $0) }
     }
 
+    /// Cleans up records of a customer database, 1 to 100 a call, answered in the order sent: each value written
+    /// properly, and apart from it what was most likely meant. Every value checked counts towards the quota as one
+    /// call, a record's names and company together as one. It needs a key with no sites.
+    public func correctRecords(_ records: [CustomerRecord]) async throws -> [CorrectedRecord] {
+        return try await answer { self.correctRecords(records, completion: $0) }
+    }
+
     /// A place's time zone, currency, languages and formats. Give both coordinates or neither.
     public func locale(
         country: String, latitude: Double? = nil, longitude: Double? = nil

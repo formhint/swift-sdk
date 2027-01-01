@@ -45,6 +45,11 @@ final class LiveTests: XCTestCase {
         XCTAssertEqual(iban.bic, "GIBASKBX")
         let junk = try await client.checkJunk(JunkFields(lastName: "asdf"))
         XCTAssertEqual(junk.fields["last_name"], ["keyboard"])
+        let record = CustomerRecord(id: "7", country: "sk", street: "Hlavna 1", city: "Kosice")
+        let corrected = try await client.correctRecords([record]).first
+        XCTAssertEqual(corrected?.id, "7")
+        XCTAssertEqual(corrected?.address?.value.street, "Hlavná")
+        XCTAssertEqual(corrected?.address?.value.number, "1")
         let place = try await client.locale(country: "sk", latitude: 48.7209, longitude: 21.258)
         XCTAssertEqual(place.timezone, "Europe/Bratislava")
         let health = try await client.health()

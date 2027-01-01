@@ -12,7 +12,7 @@ In `Package.swift`, or in Xcode under **File**, **Add Package Dependencies**:
 
 ```swift
 dependencies: [
-    .package(url: "https://github.com/formhint/swift-sdk.git", from: "1.0.0"),
+    .package(url: "https://github.com/formhint/swift-sdk.git", from: "1.1.0"),
 ],
 targets: [
     .target(name: "YourApp", dependencies: [.product(name: "Formhint", package: "swift-sdk")]),
@@ -71,6 +71,24 @@ typing = formhint.searchStreets(country: "sk", query: text) { result in
 
 With `async`/`await`, cancelling the Swift task cancels the call.
 
+## Clean up the records you already have
+
+Nobody is there to ask about an old record, so each value comes back in two parts. `value` is the same thing written properly and safe to store: no stray spaces, the house number and the postcode in their own fields, the accents of a known street. `suggestion` is a guess, such as a street one typing slip away, for a person to confirm.
+
+```swift
+let records = try await formhint.correctRecords([
+    CustomerRecord(id: "7", country: "sk", street: "Hlvaná 1", city: "Kosice", phone: "0905 123 456"),
+])
+records[0].id                            // "7"
+records[0].address?.status               // "suggested"
+records[0].address?.value.number         // "1"
+records[0].address?.value.city           // "Košice"
+records[0].address?.suggestion?.street   // "Hlavná"
+records[0].phone?.value                  // "+421905123456"
+```
+
+A call takes up to 100 records and needs a key with no sites. Every value checked counts as one request, a record's names and company together as one, so 100 records with an address, an email, a phone number and a name take 400. Don't delete a record because of a `problem`: the house may only be missing from the address data.
+
 ## Methods
 
 Countries are ISO 3166-1 alpha-2 codes in any case (`sk`, `de`, `us`).
@@ -87,6 +105,7 @@ Countries are ISO 3166-1 alpha-2 codes in any case (`sk`, `de`, `us`).
 | `checkPhone(_:country:)` | Whether the number can exist, E.164 and national form, mobile or landline |
 | `checkIban(_:)` | Length, layout and check digits, the bank and its BIC |
 | `checkJunk(_:)` | Keyboard mash, test entries and placeholder names |
+| `correctRecords(_:)` | Up to 100 records of a customer database, cleaned up |
 | `addressFormat(country:)` | Field order, required fields, postcode pattern |
 | `states(country:)` | States, provinces or regions for a picker |
 | `locale(country:latitude:longitude:)` | Time zone, currency, languages, date and number formats |

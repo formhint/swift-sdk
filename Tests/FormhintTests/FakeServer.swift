@@ -30,6 +30,19 @@ final class FakeServer: URLProtocol {
         return client(try String(contentsOf: file, encoding: .utf8), status: status, headers: headers)
     }
 
+    /// The body of the last request; the session hands it over as a stream.
+    static var sent: Data {
+        guard let stream = asked?.httpBodyStream else { return asked?.httpBody ?? Data() }
+        stream.open()
+        defer { stream.close() }
+        var data = Data()
+        var buffer = [UInt8](repeating: 0, count: 4096)
+        while case let count = stream.read(&buffer, maxLength: buffer.count), count > 0 {
+            data.append(buffer, count: count)
+        }
+        return data
+    }
+
     static var url: String { return asked?.url?.absoluteString ?? "" }
 
     override class func canInit(with request: URLRequest) -> Bool { return true }

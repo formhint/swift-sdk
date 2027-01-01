@@ -406,6 +406,131 @@ public struct JunkCheck: Codable, Hashable {
     public let fields: [String: [String]]
 }
 
+/// A record of your customer database, for correctRecords(). Fill in what it has, as it is stored: a house number may
+/// sit in the street and a postcode in the city.
+public struct CustomerRecord: Codable, Hashable {
+    /// Your own id of the record, sent back unchanged.
+    public var id: String?
+    /// The country of the address, of the names and of a phone number without its +code.
+    public var country: String?
+    public var street: String?
+    public var number: String?
+    public var postcode: String?
+    public var city: String?
+    public var email: String?
+    public var phone: String?
+    public var iban: String?
+    /// A whole name in one field.
+    public var name: String?
+    public var firstName: String?
+    public var lastName: String?
+    public var company: String?
+
+    public init(
+        id: String? = nil, country: String? = nil, street: String? = nil, number: String? = nil,
+        postcode: String? = nil, city: String? = nil, email: String? = nil, phone: String? = nil,
+        iban: String? = nil, name: String? = nil, firstName: String? = nil, lastName: String? = nil,
+        company: String? = nil
+    ) {
+        self.id = id
+        self.country = country
+        self.street = street
+        self.number = number
+        self.postcode = postcode
+        self.city = city
+        self.email = email
+        self.phone = phone
+        self.iban = iban
+        self.name = name
+        self.firstName = firstName
+        self.lastName = lastName
+        self.company = company
+    }
+
+    enum CodingKeys: String, CodingKey {
+        case id
+        case country = "cc"
+        case street
+        case number
+        case postcode
+        case city
+        case email
+        case phone
+        case iban
+        case name
+        case firstName = "first_name"
+        case lastName = "last_name"
+        case company
+    }
+}
+
+/// An address with each part in its field.
+public struct AddressValue: Codable, Hashable {
+    public let street: String
+    public let number: String
+    public let postcode: String
+    public let city: String
+}
+
+/// What correctRecords() made of an address.
+public struct AddressCorrection: Codable, Hashable {
+    /// ok: nothing to change. fixed: only written differently, take value. suggested: a guess to confirm, in
+    /// suggestion. problem: something can't be right or isn't known, see reasons. unchecked: there was nothing to
+    /// check it against.
+    public let status: String
+    /// The same address written properly, safe to store.
+    public let value: AddressValue
+    /// What was most likely meant, for a person to confirm; nil without a guess.
+    public let suggestion: AddressValue?
+    /// What was done: spaces, swapped, postcode_split, number_split, case, accents, punctuation and format are in
+    /// value; typo, city and postcode only in suggestion.
+    public let fixes: [String]
+    /// What is wrong: city_unknown, street_unknown, number_unknown, postcode_mismatch or junk.
+    public let reasons: [String]
+}
+
+/// What correctRecords() made of an email address, a phone number, an IBAN, a name or a company.
+public struct TextCorrection: Codable, Hashable {
+    /// ok: nothing to change. fixed: only written differently, take value. suggested: a guess to confirm, in
+    /// suggestion. problem: something can't be right or isn't known, see reasons. unchecked: there was nothing to
+    /// check it against.
+    public let status: String
+    /// The same value written properly, safe to store. What can't be right stays as it was sent.
+    public let value: String
+    /// What was most likely meant, for a person to confirm; nil without a guess.
+    public let suggestion: String?
+    /// What was done: spaces, case, title and format are in value; typo and accents only in suggestion.
+    public let fixes: [String]
+    /// What is wrong: the reasons of checkEmail() (and disposable), checkPhone(), checkIban() or checkJunk().
+    public let reasons: [String]
+}
+
+/// A record as correctRecords() answers it: the values it had something in, the others are nil.
+public struct CorrectedRecord: Codable, Hashable {
+    /// The id you sent.
+    public let id: String?
+    public let address: AddressCorrection?
+    public let email: TextCorrection?
+    public let phone: TextCorrection?
+    public let iban: TextCorrection?
+    public let name: TextCorrection?
+    public let firstName: TextCorrection?
+    public let lastName: TextCorrection?
+    public let company: TextCorrection?
+
+    enum CodingKeys: String, CodingKey {
+        case id
+        case address
+        case email
+        case phone
+        case iban
+        case name
+        case firstName = "first_name"
+        case lastName = "last_name"
+        case company
+    }
+}
+
 /// The API key's daily quota, as an answer told it. A day ends at midnight UTC.
 public struct Quota: Hashable {
     /// Calls the key may make a day.
@@ -434,5 +559,10 @@ extension NearbyStreet: Sendable {}
 extension AddressCheck: Sendable {}
 extension JunkFields: Sendable {}
 extension JunkCheck: Sendable {}
+extension CustomerRecord: Sendable {}
+extension AddressValue: Sendable {}
+extension AddressCorrection: Sendable {}
+extension TextCorrection: Sendable {}
+extension CorrectedRecord: Sendable {}
 extension Quota: Sendable {}
 #endif

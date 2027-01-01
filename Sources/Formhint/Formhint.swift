@@ -9,7 +9,7 @@ import FoundationNetworking
 /// Each method calls `completion` once, on a queue of the URLSession, and returns the task so that you can cancel
 /// it. With Swift 5.5 or newer the same methods exist with async/await.
 public final class Formhint {
-    public static let version = "1.0.0"
+    public static let version = "1.1.0"
     public static let defaultBaseURL = URL(string: "https://api.formhint.com")!
 
     public typealias Completion<Value> = (Result<Value, FormhintError>) -> Void
@@ -161,6 +161,22 @@ public final class Formhint {
         return get("junk", parameters, completion)
     }
 
+    /// Cleans up records of a customer database, 1 to 100 a call, answered in the order sent: each value written
+    /// properly, and apart from it what was most likely meant. Every value checked counts towards the quota as one
+    /// call, a record's names and company together as one. It needs a key with no sites.
+    @discardableResult
+    public func correctRecords(
+        _ records: [CustomerRecord], completion: @escaping Completion<[CorrectedRecord]>
+    ) -> URLSessionTask {
+        var request = URLRequest(url: address("correct"), timeoutInterval: timeout)
+        request.httpMethod = "POST"
+        request.setValue("Bearer \(apiKey)", forHTTPHeaderField: "Authorization")
+        request.setValue("application/json", forHTTPHeaderField: "Content-Type")
+        // Texts only, so there is nothing that could not be encoded.
+        request.httpBody = try? JSONEncoder().encode(Batch(records: records))
+        return send(request, completion)
+    }
+
     /// A place's time zone, currency, languages and formats. Give both coordinates or neither.
     @discardableResult
     public func locale(
@@ -181,7 +197,13 @@ public final class Formhint {
     private func get<Value: Decodable>(
         _ endpoint: String, _ parameters: [(String, String?)], _ completion: @escaping Completion<Value>
     ) -> URLSessionTask {
-        var request = URLRequest(url: url(endpoint, parameters), timeoutInterval: timeout)
+        return send(URLRequest(url: url(endpoint, parameters), timeoutInterval: timeout), completion)
+    }
+
+    private func send<Value: Decodable>(
+        _ request: URLRequest, _ completion: @escaping Completion<Value>
+    ) -> URLSessionTask {
+        var request = request
         request.setValue("application/json", forHTTPHeaderField: "Accept")
         request.setValue("formhint-swift/\(Formhint.version)", forHTTPHeaderField: "User-Agent")
         let task = session.dataTask(with: request) { data, response, error in
@@ -195,6 +217,10 @@ public final class Formhint {
         return task
     }
 
+    private func address(_ endpoint: String) -> URL {
+        return baseURL.appendingPathComponent("api").appendingPathComponent(endpoint)
+    }
+
     private func url(_ endpoint: String, _ parameters: [(String, String?)]) -> URL {
         // Only unreserved characters stay as they are: URLComponents would leave a + in, which arrives as a space.
         let unreserved = CharacterSet(
@@ -203,10 +229,7 @@ public final class Formhint {
         let query = (parameters + [("key", apiKey)]).compactMap { name, value in
             value?.addingPercentEncoding(withAllowedCharacters: unreserved).map { "\(name)=\($0)" }
         }
-        var components = URLComponents(
-            url: baseURL.appendingPathComponent("api").appendingPathComponent(endpoint),
-            resolvingAgainstBaseURL: false
-        )!
+        var components = URLComponents(url: address(endpoint), resolvingAgainstBaseURL: false)!
         components.percentEncodedQuery = query.joined(separator: "&")
         return components.url!
     }
@@ -263,6 +286,10 @@ public final class Formhint {
         }
         return nil
     }
+}
+
+private struct Batch: Encodable {
+    let records: [CustomerRecord]
 }
 
 private struct Notice: Decodable {

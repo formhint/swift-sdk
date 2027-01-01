@@ -121,6 +121,45 @@ final class ClientTests: XCTestCase {
         XCTAssertEqual(health.status, "ok")
     }
 
+    func testCorrectRecords() async throws {
+        let client = try FakeServer.recorded("correct")
+        let sent = [
+            CustomerRecord(id: "123", country: "sk", street: "Hlvaná 1", city: "Kosice", firstName: "JÁN"),
+            CustomerRecord(country: "sk", company: "asdf"),
+        ]
+        let records = try await client.correctRecords(sent)
+        XCTAssertEqual(FakeServer.url, "https://api.formhint.com/api/correct")
+        XCTAssertEqual(FakeServer.asked?.httpMethod, "POST")
+        XCTAssertEqual(FakeServer.asked?.value(forHTTPHeaderField: "Authorization"), "Bearer pk_test")
+        XCTAssertEqual(FakeServer.asked?.value(forHTTPHeaderField: "Content-Type"), "application/json")
+        let body = try JSONDecoder().decode([String: [[String: String]]].self, from: FakeServer.sent)
+        XCTAssertEqual(body, ["records": [
+            ["id": "123", "cc": "sk", "street": "Hlvaná 1", "city": "Kosice", "first_name": "JÁN"],
+            ["cc": "sk", "company": "asdf"],
+        ]])
+        let first = try XCTUnwrap(records.first)
+        XCTAssertEqual(first.id, "123")
+        XCTAssertEqual(first.address, AddressCorrection(
+            status: "suggested",
+            value: AddressValue(street: "Hlvaná", number: "1", postcode: "040 01", city: "Košice"),
+            suggestion: AddressValue(street: "Hlavná", number: "1", postcode: "040 01", city: "Košice"),
+            fixes: ["number_split", "accents", "format", "typo"], reasons: ["street_unknown"]
+        ))
+        XCTAssertEqual(first.email?.suggestion, "jan.novak@gmail.com")
+        XCTAssertEqual(first.firstName?.value, "Ján")
+        XCTAssertNil(first.company)
+        XCTAssertNil(records[1].id)
+        XCTAssertEqual(records[1].company?.reasons, ["keyboard"])
+        let refusing = try FakeServer.recorded("error-422-body", status: 422)
+        do {
+            _ = try await refusing.correctRecords([CustomerRecord()])
+            XCTFail("not refused")
+        } catch {
+            let message = "records.0.emial: Extra inputs are not permitted"
+            XCTAssertEqual(error as? FormhintError, .invalidRequest(message: message))
+        }
+    }
+
     func testErrors() async throws {
         let wrong = "cc: String should match pattern '^[A-Za-z]{2}$'; q: Field required"
         let expected: [(String, Int, FormhintError)] = [
