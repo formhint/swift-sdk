@@ -12,7 +12,7 @@ In `Package.swift`, or in Xcode under **File**, **Add Package Dependencies**:
 
 ```swift
 dependencies: [
-    .package(url: "https://github.com/formhint/swift-sdk.git", from: "1.1.0"),
+    .package(url: "https://github.com/formhint/swift-sdk.git", from: "1.2.0"),
 ],
 targets: [
     .target(name: "YourApp", dependencies: [.product(name: "Formhint", package: "swift-sdk")]),
@@ -89,6 +89,21 @@ records[0].phone?.value                  // "+421905123456"
 
 A call takes up to 100 records and needs a key with no sites. Each record counts as one request, however many values it has, so 100 records take 100. Don't delete a record because of a `problem`: the house may only be missing from the address data.
 
+## Delivery dates
+
+`publicHolidays` lists the days a date field leaves out, and works out the day a parcel arrives: here three working days after Monday 4 January, with a holiday only some German regions have in between.
+
+```swift
+let found = try await formhint.publicHolidays(country: "de", state: "BY", start: "2027-01-04", days: 3)
+found.workday              // "2027-01-08"
+found.holidays[0].date     // "2027-01-06"
+found.holidays[0].nameEn   // "Epiphany"
+found.weekend              // ["saturday", "sunday"]
+found.states[3].name       // "Bayern", one of the regions with holidays of their own
+```
+
+Dates are texts like `2027-01-04`. Without a start it counts from today in the country, and without an end it lists a year. Without a number of days, `workday` is the start itself or the first working day after it. `weekendWorkdays` are Saturdays and Sundays worked in exchange for a day off, as in Hungary. A holiday with `estimated` set follows the moon and isn't announced yet, so it may move by a day or two.
+
 ## Methods
 
 Countries are ISO 3166-1 alpha-2 codes in any case (`sk`, `de`, `us`).
@@ -109,6 +124,7 @@ Countries are ISO 3166-1 alpha-2 codes in any case (`sk`, `de`, `us`).
 | `addressFormat(country:)` | Field order, required fields, postcode pattern |
 | `states(country:)` | States, provinces or regions for a picker |
 | `locale(country:latitude:longitude:)` | Time zone, currency, languages, date and number formats |
+| `publicHolidays(country:state:start:end:days:)` | Public holidays, and the working day for a delivery estimate |
 | `countries()` | The countries the address index holds |
 | `locate()` | The country the call comes from: in an app the user's, on a server the server's |
 | `health()` | What the service can answer now |

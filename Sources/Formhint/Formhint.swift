@@ -9,7 +9,7 @@ import FoundationNetworking
 /// Each method calls `completion` once, on a queue of the URLSession, and returns the task so that you can cancel
 /// it. With Swift 5.5 or newer the same methods exist with async/await.
 public final class Formhint {
-    public static let version = "1.1.0"
+    public static let version = "1.2.0"
     public static let defaultBaseURL = URL(string: "https://api.formhint.com")!
 
     public typealias Completion<Value> = (Result<Value, FormhintError>) -> Void
@@ -185,6 +185,24 @@ public final class Formhint {
     ) -> URLSessionTask {
         let point = [("lat", latitude.map { String($0) }), ("lon", longitude.map { String($0) })]
         return get("locale", [("cc", country)] + point, completion)
+    }
+
+    /// The days a date field leaves out, and the working day for a delivery estimate.
+    ///
+    /// - Parameters:
+    ///   - state: A region's code or name, to count in the holidays only it has.
+    ///   - start: Written 2027-01-04; without one, today in the country.
+    ///   - end: Without one, a year after the start.
+    ///   - days: How many working days after the start the workday is, up to 100; without it, the start itself or
+    ///     the first working day after it.
+    @discardableResult
+    public func publicHolidays(
+        country: String, state: String? = nil, start: String? = nil, end: String? = nil, days: Int? = nil,
+        completion: @escaping Completion<PublicHolidays>
+    ) -> URLSessionTask {
+        let count = days.map { String($0) }
+        let parameters = [("cc", country), ("state", state), ("start", start), ("end", end), ("days", count)]
+        return get("holidays", parameters, completion)
     }
 
     /// What the service can answer now. It doesn't count towards the quota.

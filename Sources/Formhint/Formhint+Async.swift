@@ -104,6 +104,22 @@ extension Formhint {
         }
     }
 
+    /// The days a date field leaves out, and the working day for a delivery estimate.
+    ///
+    /// - Parameters:
+    ///   - state: A region's code or name, to count in the holidays only it has.
+    ///   - start: Written 2027-01-04; without one, today in the country.
+    ///   - end: Without one, a year after the start.
+    ///   - days: How many working days after the start the workday is, up to 100; without it, the start itself or
+    ///     the first working day after it.
+    public func publicHolidays(
+        country: String, state: String? = nil, start: String? = nil, end: String? = nil, days: Int? = nil
+    ) async throws -> PublicHolidays {
+        return try await answer {
+            self.publicHolidays(country: country, state: state, start: start, end: end, days: days, completion: $0)
+        }
+    }
+
     /// What the service can answer now. It doesn't count towards the quota.
     public func health() async throws -> Health {
         return try await answer { self.health(completion: $0) }

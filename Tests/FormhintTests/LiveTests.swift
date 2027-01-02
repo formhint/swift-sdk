@@ -52,6 +52,8 @@ final class LiveTests: XCTestCase {
         XCTAssertEqual(corrected?.address?.value.number, "1")
         let place = try await client.locale(country: "sk", latitude: 48.7209, longitude: 21.258)
         XCTAssertEqual(place.timezone, "Europe/Bratislava")
+        let holidays = try await client.publicHolidays(country: "de", state: "BY", start: "2027-01-04", days: 3)
+        XCTAssertEqual(holidays.workday, "2027-01-08")
         let health = try await client.health()
         XCTAssertEqual(health.status, "ok")
         XCTAssertGreaterThan(client.quota?.remaining ?? 0, 0)

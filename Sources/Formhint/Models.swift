@@ -288,6 +288,62 @@ public struct PlaceLocale: Codable, Hashable {
     }
 }
 
+/// A public holiday of publicHolidays().
+public struct Holiday: Codable, Hashable {
+    /// 2027-01-06.
+    public let date: String
+    /// In the country's main language. Two on one day are joined with "; ".
+    public let name: String
+    public let nameEn: String
+    /// The day follows the moon and isn't announced yet, so it may move by a day or two (Eid al-Fitr).
+    public let estimated: Bool
+
+    enum CodingKeys: String, CodingKey {
+        case date
+        case name
+        case nameEn = "name_en"
+        case estimated
+    }
+}
+
+/// A state or region that has holidays of its own.
+public struct HolidayRegion: Codable, Hashable {
+    /// ISO 3166-2 code without the country (BY).
+    public let code: String
+    public let name: String
+}
+
+/// A country's days off and a working day, from publicHolidays(). Dates are written 2027-01-06.
+public struct PublicHolidays: Codable, Hashable {
+    public let cc: String
+    /// The code of the region whose own holidays are counted in; nil for the country's alone.
+    public let state: String?
+    /// The regions that have holidays of their own.
+    public let states: [HolidayRegion]
+    public let start: String
+    public let end: String
+    /// The days off every week: saturday, sunday.
+    public let weekend: [String]
+    /// From start to end, both included.
+    public let holidays: [Holiday]
+    /// Weekend days that are worked, in exchange for a day off in the week.
+    public let weekendWorkdays: [String]
+    /// The working day asked for.
+    public let workday: String
+
+    enum CodingKeys: String, CodingKey {
+        case cc
+        case state
+        case states
+        case start
+        case end
+        case weekend
+        case holidays
+        case weekendWorkdays = "weekend_workdays"
+        case workday
+    }
+}
+
 /// What the service can answer, from health().
 public struct Health: Codable, Hashable {
     public let status: String

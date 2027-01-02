@@ -93,6 +93,25 @@ final class ClientTests: XCTestCase {
         XCTAssertTrue(FakeServer.url.hasSuffix("/api/locale?cc=us&key=pk_test"), FakeServer.url)
     }
 
+    func testPublicHolidays() async throws {
+        let bavaria = try await FakeServer.recorded("holidays").publicHolidays(
+            country: "de", state: "Bayern", start: "2027-01-04", end: "2027-01-31", days: 3
+        )
+        let query = "?cc=de&state=Bayern&start=2027-01-04&end=2027-01-31&days=3&key=pk_test"
+        XCTAssertTrue(FakeServer.url.hasSuffix("/api/holidays" + query), FakeServer.url)
+        XCTAssertEqual(bavaria.state, "BY")
+        XCTAssertEqual(bavaria.workday, "2027-01-08")
+        XCTAssertEqual(bavaria.weekend, ["saturday", "sunday"])
+        XCTAssertEqual(bavaria.states.first, HolidayRegion(code: "BB", name: "Brandenburg"))
+        let epiphany = Holiday(date: "2027-01-06", name: "Heilige Drei Könige", nameEn: "Epiphany", estimated: false)
+        XCTAssertEqual(bavaria.holidays, [epiphany])
+        let hungary = try await FakeServer.recorded("holidays-hu").publicHolidays(country: "hu")
+        XCTAssertTrue(FakeServer.url.hasSuffix("/api/holidays?cc=hu&key=pk_test"), FakeServer.url)
+        XCTAssertNil(hungary.state)
+        XCTAssertEqual(hungary.states, [])
+        XCTAssertEqual(hungary.weekendWorkdays, ["2026-08-08"])
+    }
+
     func testChecks() async throws {
         let email = try await FakeServer.recorded("email").checkEmail("jan+shop@gmial.com")
         XCTAssertEqual(email.suggestion, "jan.novak@gmail.com")
